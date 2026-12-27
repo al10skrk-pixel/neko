@@ -16,7 +16,7 @@
 <main class="main"><div class="panel" id="draftBox"><div class="btnrow"><button class="btn" id="draftSave" type="button">임시 저장</button><button class="btn ghost" id="draftClear" type="button">임시 저장 지우기</button></div><div class="muted" id="draftStatus">수정하면 자동으로 임시 저장돼요.</div></div><div class="btnrow"><button class="btn primary" data-go="chars">캐릭터 · 대화</button><button class="btn" data-go="media">스토리 · 게시물</button></div>
 <section class="panel" data-tab="chars"><div class="sectionhead"><h2>추천 프로필</h2></div><div class="grid2"><div class="field"><label>키 (영문 소문자)</label><input id="recKey" placeholder="예: newfriend"></div><div class="field"><label>이름</label><input id="recName"></div><div class="field"><label>팔로우를 눌렀을 때</label><select id="recNo"><option value="0">10초 뒤 받아줌</option><option value="1">받아주지 않음 (계속 요청됨)</option></select></div><div class="field"><label>사진</label><button class="btn" id="recPhoto" type="button">프로필 사진 선택</button></div></div><button class="btn primary" id="recAdd" type="button">＋ 추천 프로필 추가</button><div id="recList"></div></section>
 <section class="panel" id="editor" data-tab="chars"><div class="sectionhead"><h2>캐릭터 정보</h2><span class="pill" id="charKey">선택된 캐릭터 없음</span></div><div id="noChar" class="empty">왼쪽에서 캐릭터를 선택하거나 새 캐릭터를 추가해 주세요.</div><div id="charForm" class="hidden">
-<div class="grid2"><div class="field"><label>캐릭터 키 (영문 소문자, 중복 불가)</label><input id="key" placeholder="예: mychar"></div><div class="field"><label>캐릭터 이름</label><input id="name" placeholder="이름"></div><div class="field"><label>프로필 아이디</label><input id="username" placeholder="예: my_character"></div><div class="field"><label>프로필 이모지</label><input id="emoji" maxlength="8" placeholder="🌷"></div><div class="field"><label>프로필 배경색</label><input id="color" type="color" value="#d8c9ef"></div><div class="field"><label>상태 메시지</label><input id="status" placeholder="지금 뭐해?"></div></div>
+<div class="grid2"><div class="field"><label>캐릭터 키 (영문 소문자, 중복 불가)</label><input id="key" placeholder="예: mychar"></div><div class="field"><label>캐릭터 이름</label><input id="name" placeholder="이름"></div><div class="field"><label>프로필 아이디</label><input id="username" placeholder="예: my_character"></div><div class="field"><label>프로필 이모지</label><input id="emoji" maxlength="8" placeholder="🌷"></div><div class="field"><label>프로필 배경색</label><input id="color" type="color" value="#d8c9ef"></div></div>
 <div class="switchrow"><div><b>비공개 프로필</b><div class="muted">켜면 프로필에 게시물 대신 비공개 안내가 표시돼요.</div></div><button class="switch" id="privateSwitch" aria-label="비공개 프로필 전환"></button></div>
 <div class="field"><label>첫 인사 (| 기호로 대사 구분)</label><textarea id="greeting" placeholder="안녕|왔구나|기다렸어"></textarea></div>
 <details class="field"><summary>특별 등장 이벤트 대사 편집</summary><div class="muted">이사리·배추민·리안·사이단처럼 특정 조건으로 등장하는 캐릭터의 이벤트 대본이에요. 기존 이벤트 구조를 유지한 채 대사와 조건을 수정할 수 있어요.</div><textarea id="eventJson" rows="12" spellcheck="false"></textarea><div class="hint"><b>채팅 연출 명령어</b><br><code>["speed", 5000]</code> : 다음 답장까지 5초 기다리기<br><code>["blink"]</code> : 썼다 지우는 듯한 입력 연출<br><code>["dots", 3]</code> : 3초 동안 입력 중 표시<br><code>["speed", 0]</code> : 기본 답장 텀으로 되돌리기<br><code>["wait", 2]</code> : 2초 동안 기다리기</div></details><div class="field"><label>댓글 랜덤 답글 (한 줄에 하나, {n}은 내 이름)</label><textarea id="cmr"></textarea></div><div class="field"><label>@언급 전용 답글 (한 줄에 하나)</label><textarea id="cmm"></textarea></div><div class="btnrow"><button class="btn danger" id="deleteChar">이 캐릭터 삭제</button></div>
@@ -59,14 +59,14 @@ $('baseFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!
 function renderAll(){renderChars();renderEditor();renderImports();renderGroups()}
 function renderChars(){$('charList').innerHTML='';Object.keys(data.C).forEach(k=>{const c=data.C[k],b=document.createElement('button');b.className='charitem'+(selected===k?' active':'');b.innerHTML='<span class="avatar"></span><span></span><span class="tag"></span>';b.children[0].textContent=c.e||'🙂';b.children[1].textContent=c.n||k;b.children[2].textContent=c.private?'비공개':'공개';b.onclick=()=>{saveEditor();selected=k;isNew=false;renderAll()};$('charList').appendChild(b)})}
 function renderImports(){const root=$('importList');if(!root)return;root.innerHTML='';Object.keys(data.RC||{}).forEach(k=>{const r=data.RC[k],exists=!!data.C[k],b=document.createElement('button');b.className='charitem';b.disabled=exists;b.innerHTML='<span class="avatar"></span><span></span><span class="tag"></span>';b.children[0].textContent='👤';b.children[1].textContent=r.n||k;b.children[2].textContent=exists?'등록됨':'팔로우 / 등록';b.onclick=()=>importRecommended(k);root.appendChild(b)})}
-function importRecommended(k){const r=data.RC[k];if(!r||data.C[k])return;data.C[k]={n:r.n||k,e:'🙂',g:'#d8c9ef',st:'안녕하세요',hi:'안녕|왔구나',daily:[['뭐 해?','그냥|너는?']]};data.D[k]={};data.R[k]={mid:'고마워|잘 봤어',hi:'정말 마음에 들어!|고마워',lo:'음… 그래도 고마워'};data.EN[k]=k;data.REL[k]=[];data.SC[k]={daily:[],pre:[],hid:{t:'새 게시물',u:k,cap:'',intro:''},R:{},D:{},hi:''};data.HID[k]={u:k,e:'🙂',g:'linear-gradient(135deg,#d8c9ef,#f4dce9)',t:'새 게시물',cap:'',intro:''};data.PRE[k]=[];data.EV[k]=[];data.IMG[k]=r.img||'';selected=k;isNew=true;renderAll();toast((r.n||k)+' 캐릭터를 등록했어요!')}
-function blankChar(k){return{n:'새 캐릭터',e:'🌷',g:'#d8c9ef',st:'안녕!',hi:'안녕|왔구나',daily:[['뭐 해?','그냥|너는?']]}}
+function importRecommended(k){const r=data.RC[k];if(!r||data.C[k])return;data.C[k]={n:r.n||k,e:'🙂',g:'#d8c9ef',hi:'안녕|왔구나',daily:[['뭐 해?','그냥|너는?']]};data.D[k]={};data.R[k]={mid:'고마워|잘 봤어',hi:'정말 마음에 들어!|고마워',lo:'음… 그래도 고마워'};data.EN[k]=k;data.REL[k]=[];data.SC[k]={daily:[],pre:[],hid:{t:'새 게시물',u:k,cap:'',intro:''},R:{},D:{},hi:''};data.HID[k]={u:k,e:'🙂',g:'linear-gradient(135deg,#d8c9ef,#f4dce9)',t:'새 게시물',cap:'',intro:''};data.PRE[k]=[];data.EV[k]=[];data.IMG[k]=r.img||'';selected=k;isNew=true;renderAll();toast((r.n||k)+' 캐릭터를 등록했어요!')}
+function blankChar(k){return{n:'새 캐릭터',e:'🌷',g:'#d8c9ef',hi:'안녕|왔구나',daily:[['뭐 해?','그냥|너는?']]}}
 function addChar(){if(!source){toast('먼저 게임 index.html 파일을 불러와 주세요.');return}saveEditor();let k='newchar',i=1;while(data.C[k])k='newchar'+(++i);data.C[k]=blankChar(k);data.D[k]={};data.R[k]={mid:'고마워|잘 봤어',hi:'정말 마음에 들어!|고마워',lo:'음… 그래도 고마워'};data.EN[k]=k;data.REL[k]=[];data.SC[k]={daily:[],pre:[],hid:{t:'새 게시물',u:k,cap:'',intro:''},R:{},D:{},hi:''};data.HID[k]={u:k,e:'🌷',g:'linear-gradient(135deg,#d8c9ef,#f4dce9)',t:'새 게시물',cap:'',intro:''};data.PRE[k]=[];data.EV[k]=[];selected=k;isNew=true;renderAll();$('key').focus()}
 $('addChar').onclick=addChar;
 function val(id){return $(id).value}function set(id,v){$(id).value=v??''}
-function renderEditor(){const exists=selected&&data.C[selected];$('noChar').classList.toggle('hidden',!!exists);$('charForm').classList.toggle('hidden',!exists);$('charKey').textContent=exists?selected:'선택된 캐릭터 없음';$('dailyList').innerHTML='';$('reactionList').innerHTML='';if(!exists)return;const c=data.C[selected],sc=data.SC[selected]||{},daily=sc.daily??c.daily??[],reactions=sc.R??data.R[selected]??{},scores=sc.D??data.D[selected]??{};set('key',selected);$('key').disabled=!isNew;set('name',c.n);set('username',data.EN[selected]);set('emoji',c.e);set('color',/^#[0-9a-f]{6}$/i.test(c.g||'')?c.g:'#d8c9ef');set('status',c.st);set('greeting',sc.hi??c.hi??'');set('eventJson',JSON.stringify(data.EV[selected]||[],null,2));$('privateSwitch').classList.toggle('on',!!c.private);
+function renderEditor(){const exists=selected&&data.C[selected];$('noChar').classList.toggle('hidden',!!exists);$('charForm').classList.toggle('hidden',!exists);$('charKey').textContent=exists?selected:'선택된 캐릭터 없음';$('dailyList').innerHTML='';$('reactionList').innerHTML='';if(!exists)return;const c=data.C[selected],sc=data.SC[selected]||{},daily=sc.daily??c.daily??[],reactions=sc.R??data.R[selected]??{},scores=sc.D??data.D[selected]??{};set('key',selected);$('key').disabled=!isNew;set('name',c.n);set('username',data.EN[selected]);set('emoji',c.e);set('color',/^#[0-9a-f]{6}$/i.test(c.g||'')?c.g:'#d8c9ef');set('greeting',sc.hi??c.hi??'');set('eventJson',JSON.stringify(data.EV[selected]||[],null,2));$('privateSwitch').classList.toggle('on',!!c.private);
 daily.forEach((row,i)=>addDailyCard(row,i));const cats=[...new Set([...Object.keys(reactions),...Object.keys(scores)])];cats.forEach(cat=>addReactionCard(cat,reactions[cat]||'',scores[cat]??0));}
-function saveEditor(){if(!selected||!data.C[selected])return;const old=selected,newKey=val('key').trim().toLowerCase();if(!/^[a-z][a-z0-9_]*$/.test(newKey)){if(newKey!==old)toast('캐릭터 키는 영문 소문자로 시작하고 영문/숫자/_만 써 주세요.');return}if(newKey!==old&&data.C[newKey]){toast('이미 사용 중인 키예요.');return}const c=data.C[old];c.n=val('name').trim()||old;c.e=val('emoji').trim()||'🙂';c.g=val('color');c.st=val('status');c.hi=val('greeting');c.private=$('privateSwitch').classList.contains('on');data.EN[old]=val('username').trim()||old;const sc=data.SC[old]||(data.SC[old]={daily:[],pre:[],hid:{},R:{},D:{},hi:''});sc.hi=val('greeting');try{data.EV[old]=JSON.parse(val('eventJson')||'[]')}catch(e){toast('특별 등장 이벤트 JSON 형식을 확인해 주세요.');return}
+function saveEditor(){if(!selected||!data.C[selected])return;const old=selected,newKey=val('key').trim().toLowerCase();if(!/^[a-z][a-z0-9_]*$/.test(newKey)){if(newKey!==old)toast('캐릭터 키는 영문 소문자로 시작하고 영문/숫자/_만 써 주세요.');return}if(newKey!==old&&data.C[newKey]){toast('이미 사용 중인 키예요.');return}const c=data.C[old];c.n=val('name').trim()||old;c.e=val('emoji').trim()||'🙂';c.g=val('color');delete c.st;c.hi=val('greeting');c.private=$('privateSwitch').classList.contains('on');data.EN[old]=val('username').trim()||old;const sc=data.SC[old]||(data.SC[old]={daily:[],pre:[],hid:{},R:{},D:{},hi:''});sc.hi=val('greeting');try{data.EV[old]=JSON.parse(val('eventJson')||'[]')}catch(e){toast('특별 등장 이벤트 JSON 형식을 확인해 주세요.');return}
 const rows=[...$('dailyList').querySelectorAll('.scriptrow')].map(el=>[el.querySelector('[data-q]').value,el.querySelector('[data-a]').value]).filter(x=>x[0].trim());sc.daily=rows;
 const R={},D={};$('reactionList').querySelectorAll('.scriptrow').forEach(el=>{const k=el.querySelector('[data-cat]').value.trim();if(k){R[k]=el.querySelector('[data-reply]').value;D[k]=Number(el.querySelector('[data-score]').value)||0}});data.R[old]=R;data.D[old]=D;sc.R=R;sc.D=D;
 if(newKey!==old){data.C[newKey]=data.C[old];data.D[newKey]=data.D[old];data.R[newKey]=data.R[old];data.EN[newKey]=data.EN[old];data.REL[newKey]=data.REL[old]||[];data.SC[newKey]=data.SC[old]||{daily:[],pre:[],hid:{},R:{},D:{},hi:''};data.HID[newKey]=data.HID[old]||{};data.PRE[newKey]=data.PRE[old]||[];for(const obj of [data.C,data.D,data.R,data.EN,data.REL,data.SC,data.HID,data.PRE,data.EV])delete obj[old];selected=newKey}renderChars();$('charKey').textContent=selected}
@@ -76,7 +76,7 @@ $('addReaction').onclick=()=>{saveEditor();addReactionCard('new_category','새 �
 $('privateSwitch').onclick=()=>$('privateSwitch').classList.toggle('on');$('deleteChar').onclick=()=>{if(!selected)return;if(!confirm('이 캐릭터를 삭제할까요?'))return;for(const obj of [data.C,data.D,data.R,data.EN,data.REL,data.SC,data.HID,data.PRE,data.EV])delete obj[selected];selected=Object.keys(data.C)[0]||null;renderAll()};
 function escHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function simpleLines(list){if(!Array.isArray(list))return null;const out=[];for(const m of list){if(!Array.isArray(m))return null;if(m[0]==='t')out.push(m[1]+': '+m[2]);else if(m[0]==='m')out.push('나: '+m[1]);else if(m[0]==='gap')out.push(Number(m[1])===0?'[기본 답장 텀]':'[답장 텀: '+(Number(m[1])/1000)+'초]');else if(m[0]==='blink')out.push('[썼다 지우기: '+(m[1]||'')+(m[2]?', '+m[2]+'회':'')+']');else if(m[0]==='u')out.push('[보냈다 삭제: '+m[1]+': '+m[2]+']');else return null}return out.join('\n')}
-function parseSimpleLines(text){return text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(line=>{let m=line.match(/^\[답장 텀:\s*(\d+(?:\.\d+)?)\s*초\]$/);if(m)return ['gap',Math.round(Number(m[1])*1000)];if(line==='[기본 답장 텀]')return ['gap',0];m=line.match(/^\[썼다 지우기:\s*([a-zA-Z0-9_]+)(?:,\s*(\d+)회)?\]$/);if(m){const k=m[1];if(!data.C[k])throw Error('입력 연출 캐릭터 키 '+k+' 를 찾을 수 없어요.');return ['blink',k,Number(m[2]||2)]}m=line.match(/^\[보냈다 삭제:\s*([a-zA-Z0-9_]+):\s*(.+)\]$/);if(m){if(!data.C[m[1]])throw Error('삭제 메시지 캐릭터 키 '+m[1]+' 를 찾을 수 없어요.');return ['u',m[1],m[2]]}const i=line.indexOf(':');if(i<1)throw Error('대사는 "캐릭터키: 대사" 또는 "나: 대사"로, 연출은 [답장 텀: 5초]처럼 입력해 주세요.');const who=line.slice(0,i).trim(),say=line.slice(i+1).trim();if(who==='나')return ['m',say];if(!data.C[who])throw Error('캐릭터 키 '+who+' 를 찾을 수 없어요. 캐릭터키를 정확히 입력해 주세요.');return ['t',who,say]})}
+function parseSimpleLines(text){return text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(line=>{let m=line.match(/^\[\s*답장\s*텀\s*[:：]\s*(\d+(?:\.\d+)?)\s*초?\s*\]$/);if(m)return ['gap',Math.round(Number(m[1])*1000)];if(line==='[기본 답장 텀]')return ['gap',0];m=line.match(/^\[썼다 지우기:\s*([a-zA-Z0-9_]+)(?:,\s*(\d+)회)?\]$/);if(m){const k=m[1];if(!data.C[k])throw Error('입력 연출 캐릭터 키 '+k+' 를 찾을 수 없어요.');return ['blink',k,Number(m[2]||2)]}m=line.match(/^\[보냈다 삭제:\s*([a-zA-Z0-9_]+):\s*(.+)\]$/);if(m){if(!data.C[m[1]])throw Error('삭제 메시지 캐릭터 키 '+m[1]+' 를 찾을 수 없어요.');return ['u',m[1],m[2]]}const i=line.indexOf(':');if(i<1)throw Error('대사는 "캐릭터키: 대사" 또는 "나: 대사"로, 연출은 [답장 텀: 5초]처럼 입력해 주세요.');const who=line.slice(0,i).trim(),say=line.slice(i+1).trim();if(who==='나')return ['m',say];if(!data.C[who])throw Error('캐릭터 키 '+who+' 를 찾을 수 없어요. 캐릭터키를 정확히 입력해 주세요.');return ['t',who,say]})}
 function dailyToText(list){if(!Array.isArray(list))return null;const out=[];for(const seq of list){const t=simpleLines(seq);if(t===null)return null;out.push(t)}return out.join('\n\n')}
 function parseDailyText(text){return text.split(/\n\s*\n/).map(x=>parseSimpleLines(x)).filter(x=>x.length)}
 function renderGroups(){const root=$('groupList');if(!root)return;root.innerHTML='';Object.keys(data.GS||{}).forEach(key=>{const g=data.GS[key],el=document.createElement('div');el.className='scriptrow';const members=key.split(',');const first=simpleLines(g.first||[]),daily=dailyToText(g.daily||[]);el.innerHTML='<div class="sectionhead"><b></b><div class="btnrow"><button class="btn danger" data-del>방 삭제</button></div></div><div class="field"><label>참여 캐릭터</label><div class="grid2" data-members-check></div></div><div class="field"><label>첫 입장 대화 <span class="muted">(한 줄에 한 말풍선)</span></label><textarea data-first-simple rows="5" placeholder="나: 안녕!\nc: 안녕하세요!\ns: 나도 왔어."></textarea><div class="muted">형식: 나: 대사 또는 캐릭터키: 대사<br>연출: <code>[답장 텀: 5초]</code> · <code>[기본 답장 텀]</code> · <code>[썼다 지우기: s, 3회]</code> · <code>[보냈다 삭제: s: 방금 메시지]</code></div></div><div class="field"><label>일상 대화 <span class="muted">(대화 묶음은 빈 줄로 구분)</span></label><textarea data-daily-simple rows="7" placeholder="나: 뭐 해?\nc: 그냥 있어.\n[답장 텀: 5초]\ns: 나도!\n\n나: 밥 먹었어?\nc: 응!"></textarea><div class="muted">대화 사이에 답장 텀이나 입력 연출 명령을 한 줄로 추가할 수 있어요.</div></div><details class="field"><summary>고급 편집 (선택지·개인 DM·특수 효과)</summary><div class="muted">기존의 복잡한 대본을 그대로 보존하는 영역이에요. 간단 편집을 수정하지 않은 항목은 여기의 원본 데이터가 유지돼요.</div><label>첫 입장 대화 JSON</label><textarea data-first-advanced rows="6"></textarea><label>일상 대화 JSON</label><textarea data-daily-advanced rows="8"></textarea><label>선톡 JSON</label><textarea data-pre rows="6"></textarea></details>';el.querySelector('.sectionhead b').textContent='단체방: '+members.map(k=>data.C[k]?.n||k).join(' + ');const memberRoot=el.querySelector('[data-members-check]');Object.keys(data.C).forEach(k=>{const lab=document.createElement('label');lab.style.cssText='display:flex;gap:6px;align-items:center;font-size:12px;padding:5px';lab.innerHTML='<input type="checkbox" data-member value="'+escHtml(k)+'"> '+escHtml((data.C[k].n||k)+' ('+k+')');lab.querySelector('input').checked=members.includes(k);memberRoot.appendChild(lab)});el.querySelector('[data-first-simple]').value=first===null?'':first;el.querySelector('[data-daily-simple]').value=daily===null?'':daily;el.querySelector('[data-first-advanced]').value=JSON.stringify(g.first||[],null,2);el.querySelector('[data-daily-advanced]').value=JSON.stringify(g.daily||[],null,2);el.querySelector('[data-pre]').value=JSON.stringify(g.pre||[],null,2);el.querySelector('[data-first-simple]').dataset.simple=first===null?'unsupported':'supported';el.querySelector('[data-daily-simple]').dataset.simple=daily===null?'unsupported':'supported';if(first===null||daily===null){const note=document.createElement('div');note.className='hint';note.textContent='이 방에는 선택지나 특수 연출이 포함되어 있어요. 간단 편집 칸은 비워 두고, 고급 편집에서 원본 대본을 확인할 수 있어요.';el.insertBefore(note,el.querySelector('details'))}el.querySelector('[data-del]').onclick=()=>{if(!confirm('이 단체방 대본을 삭제할까요?'))return;delete data.GS[key];data.GOK=data.GOK.filter(x=>x!==key);renderGroups()};el.dataset.groupKey=key;root.appendChild(el)});if(!Object.keys(data.GS||{}).length)root.innerHTML='<div class="empty">등록된 단체방이 없어요.</div>'}
@@ -99,7 +99,7 @@ const lines=t=>String(t||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
 const defaultPic=k=>'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="'+(data.C[k]?.g||'#d8c9ef')+'"/><text x="50" y="68" font-size="50" text-anchor="middle">'+(data.C[k]?.e||'🙂').replace(/[<&]/g,'')+'</text></svg>');
 function ensureChars(){
  for(const [k,r] of Object.entries(data.RC||{})){if(data.C[k])continue;
-  data.C[k]={n:r.n||k,e:'🙂',g:'#d8c9ef',st:'안녕하세요',hi:'안녕|왔구나',daily:DEF_DAILY};data.EN[k]=k;data.REL[k]=[...(r.f||[])];data.IMG[k]=r.img||'';
+  data.C[k]={n:r.n||k,e:'🙂',g:'#d8c9ef',hi:'안녕|왔구나',daily:DEF_DAILY};data.EN[k]=k;data.REL[k]=[...(r.f||[])];data.IMG[k]=r.img||'';
   data.R[k]={mid:'고마워|잘 봤어',hi:'정말 마음에 들어!|고마워',lo:'음… 그래도 고마워'};data.D[k]={};}
  for(const k of Object.keys(data.C)){const c=data.C[k];
   data.EN[k]=data.EN[k]||k;data.REL[k]=data.REL[k]||[];data.PRE[k]=data.PRE[k]||[];data.EV[k]=data.EV[k]||[];data.D[k]=data.D[k]||{};data.R[k]=data.R[k]||{};
@@ -174,8 +174,9 @@ const _toast=toast;toast=function(t,ms){const s=String(t);if(s.startsWith("💬 
   if(s.endsWith(": 답장을 기다리고 있어요")){const g=S.groups.find(x=>s==="💬 "+(x.name||x.mem.map(y=>C[y].n).join(", "))+": 답장을 기다리고 있어요");if(g){msgBubble(g.mem[0],"답장을 기다리고 있어요",g);return}}}
  _toast(t,ms)};
 function recAccept(k){if(!RC[k]||RC[k].no||!S.rf[k]||S.rf[k]===1)return;S.rf[k]=1;S.ts[k]=Date.now();S.act[k]=0;
- const hi=String(C[k].hi||"안녕").split("|").map(x=>fmt(x));
- if(!S.chat[k].length){hi.forEach(t=>S.chat[k].push({f:"them",t}));hr(k);S.un[k]=1}
+ const raw=String(C[k].hi||"안녕"),hi=mkStrip(raw).split("|").map(x=>fmt(x));
+ if(!S.chat[k].length&&mkHas(raw)){S.busy[k]=1;const w=say(k,raw);setTimeout(()=>{hr(k);S.busy[k]=0;render()},w)}
+ else if(!S.chat[k].length){hi.forEach(t=>S.chat[k].push({f:"them",t}));hr(k);S.un[k]=1}
  saveGameState();
  if(["feed","rp","dm","nm"].includes(S.view)){render();const c=document.querySelector(".rcs");if(c)c.scrollLeft=_rx}else updateDMIndicator();
  recPaint(k);msgBubble(k,hi.join(" "))}
@@ -190,9 +191,9 @@ function cmCharReply(pid,cid){const me=(S.cm[pid]||[]).find(x=>x.id===cid);if(!m
  if(named.length){who=named.filter(k=>KV().includes(k));table=k=>(CMM[k]&&CMM[k].length?CMM[k]:CMR[k])}
  else{if(me.to||Math.random()<.2)return;const pool=KV().filter(k=>CMR[k]&&CMR[k].length);if(!pool.length)return;who=[pool[Math.random()*pool.length|0]];table=k=>CMR[k]}
  who.forEach((k,i)=>setTimeout(()=>{const arr=S.cm[pid]||[],L=table(k);if(!L||!L.length||!arr.some(x=>x.id===cid)||!KV().includes(k))return;
-  arr.push({id:"c"+Date.now().toString(36)+k,t:"@"+meName()+" "+fmt(L[Math.random()*L.length|0]),ts:Date.now(),to:root,ch:k});queueSave();
+  const raw=L[Math.random()*L.length|0];setTimeout(()=>{arr.push({id:"c"+Date.now().toString(36)+k,t:"@"+meName()+" "+fmt(mkStrip(raw)),ts:Date.now(),to:root,ch:k});queueSave();
   if(CM&&CM.pid===pid){CM.exp[root]=1;cmDraw()}else{const cc=document.getElementById("cc"+pid);if(cc)cc.textContent=cmFmt(cmCount(P.find(p=>p.id===pid)))}
-  toast("💬 "+C[k].n+"님이 회원님의 댓글에 답글을 남겼어요")},S.set.delay*1000+2500+i*1500))}
+  toast("💬 "+C[k].n+"님이 회원님의 댓글에 답글을 남겼어요")},mkWait(raw))},S.set.delay*1000+2500+i*1500))}
 `;
 function sub(out,from,to,what){const found=typeof from==='string'?out.includes(from):from.test(out);if(!found)throw Error(what+' 위치를 찾지 못했어요. 원본 파일 버전을 확인해 주세요.');return out.replace(from,()=>to)}
 function patchGame(out){
@@ -213,10 +214,74 @@ function patchGame(out){
  }
  if(out.includes('/*MK:follow*/'))out=out.replace(/\/\*MK:follow\*\/[\s\S]*?(?=function openRec\()/,()=>FOLLOW_JS);
  return out}
+const CMD_JS=String.raw`/*MK:cmd*/
+const MK_RE=/\[\s*(?:답장\s*텀|기본\s*답장\s*텀|썼다\s*지우기|보냈다\s*삭제)[^\[\]]*\]/g;
+const mkHas=s=>typeof s==="string"&&s.search(MK_RE)>=0;
+function mkCmd(s){s=String(s).trim();let m;
+ if(m=s.match(/^\[\s*답장\s*텀\s*[:：]\s*(\d+(?:\.\d+)?)\s*초?\s*\]$/))return{t:"gap",ms:Math.round(m[1]*1000)};
+ if(/^\[\s*기본\s*답장\s*텀\s*\]$/.test(s))return{t:"gap",ms:0};
+ if(m=s.match(/^\[\s*썼다\s*지우기\s*(?:[:：]\s*(?:([a-z]\w*)\s*,?\s*)?(?:(\d+)\s*회)?)?\s*\]$/i))return{t:"blink",k:m[1],n:Math.min(20,Number(m[2]||2))};
+ if(m=s.match(/^\[\s*보냈다\s*삭제\s*[:：]\s*(?:([a-z]\w*)\s*[:：]\s*)?([^\[\]]+)\]$/i))return{t:"u",k:m[1],x:m[2].trim()};
+ return null}
+const mkSplit=s=>String(s).replace(MK_RE,"|$&|").split("|").map(x=>x.trim()).filter(Boolean);
+const mkStrip=s=>String(s).replace(MK_RE,"").replace(/\|{2,}/g,"|").replace(/^\||\|$/g,"").trim();
+const mkWait=s=>(String(s).match(MK_RE)||[]).reduce((a,x)=>{const c=mkCmd(x);return c&&c.t==="gap"?c.ms:a},0);
+function mkDel(k,m){const j=S.chat[k].indexOf(m);if(j>=0){S.chat[k].splice(j,1);queueSave();if(S.view==="chat"&&S.cur===k)render()}}
+function mkConv(lines,group,k){const cmd=(c,who)=>{
+  if(c.t==="gap")return[[group?"gap":"speed",c.ms]];
+  if(c.t==="blink")return group?[["blink",c.k||who,c.n]]:Array.from({length:c.n},()=>["blink"]);
+  return[group?["u",c.k||who,c.x]:["mku",c.x]]};
+ return(lines||[]).flatMap(l=>{
+  if(typeof l==="string"){const c=mkCmd(l);return c?cmd(c,group?null:k):[]}
+  let[t,a,b]=l;const c0=mkCmd(t);if(c0)return cmd(c0,k);
+  if(t==="choice")return[[t,(group?a:l[1]).map(o=>({...o,lines:mkConv(o.lines,group,k)}))]];
+  if(!group){if(t==="t"){t="them";a=b;l=[t,a]}else if(t==="m"){t="me";l=[t,a]}else if(t==="gap")return[["speed",a]]}
+  const bi=group&&t==="t"?2:(group?t==="m":t==="them"||t==="me")?1:0;
+  if(!bi||!mkHas(l[bi]))return[l];
+  const who=group&&t==="t"?a:k;
+  return mkSplit(l[bi]).flatMap(p=>{const c=mkCmd(p);if(c)return cmd(c,who);const n=l.slice();n[bi]=p;return[n]})})}
+say=function(k,s){const base=Math.max(900,S.set.delay*350),view=()=>{if(S.view==="chat"&&S.cur===k)render()};let fix=0,at=0,sent=0;
+ const later=(ms,f)=>setTimeout(f,ms),busy=v=>()=>{if(S.busy[k]){S.busy[k]=v;view()}};
+ String(s).replace(MK_RE,"|$&|").split(/\|(?![^\[\]]*\])/).forEach(x=>{x=x.trim();if(!x)return;const c=mkCmd(x);
+  if(c&&c.t==="gap"){fix=c.ms;return}
+  if(c&&c.t==="blink"){for(let n=0;n<c.n;n++){later(at,busy(1));later(at+1500,busy(2));later(at+2200,busy(1));at+=2200}return}
+  let me=0,gp=fix||base,own=0;
+  if(c&&c.t==="u")x=c.x;
+  else if(x[0]==="~")x=x.slice(1);
+  else{const m=x.match(/^\^(\d+(?:\.\d+)?)\^/);if(m){gp=m[1]*1000;own=1;x=x.slice(m[0].length)}}
+  if(x.startsWith("나:")){me=1;x=x.slice(2).trim()}
+  if(sent||fix||(own&&at))at+=gp;sent=1;
+  const del=c&&c.t==="u";
+  later(at,()=>{const msg={f:me?"me":"them",t:fmt(x)};
+   if(me){S.ts[k]=Date.now();S.chat[k].push(msg);view()}else{S.act[k]=0;push(k,msg)}
+   if(del)later(1000,()=>mkDel(k,msg))});
+  if(del)at+=1000});
+ return at+base};
+{const run=runEv;runEv=function(k,e){return run(k,{...e,lines:mkConv(e.lines,false,k)})};
+ const play=gPlay;gPlay=function(g,lines,cb,o){return play(g,mkConv(lines,true),cb,o)};
+ const open=openChat;openChat=function(k){const hi=C[k].hi;
+  if(S.chat[k].length||!mkHas(hi)||S.busy[k])return open(k);
+  S.busy[k]=1;C[k].hi="";try{open(k)}finally{C[k].hi=hi}
+  const t=say(k,hi);setTimeout(()=>{hr(k);S.busy[k]=0;render();const e=pendEv(k,"in");if(e)runEv(k,e)},t)}}
+/*MK:cmd-end*/
+`;
+function patchCmd(out){
+ out=out.replace(/\/\*MK:cmd\*\/[\s\S]*?\/\*MK:cmd-end\*\/\n/,'');
+ out=out.replace(/\/\*MK:reply\*\/[\s\S]*?(?=document\.documentElement\.dataset\.theme)/,()=>REPLY_JS);
+ if(!out.includes('t==="mku"')){
+  out=sub(out,'else if(t==="speed"){S.fixg=x;nx()}','else if(t==="speed"){S.fixg=x;nx()}\n   else if(t==="mku"){S.busy[k]=1;render();setTimeout(()=>{const m={f:"them",t:fmt(x)};push(k,m);setTimeout(()=>{mkDel(k,m);nx()},1000)},g())}','1:1 대화 명령어');
+  out=sub(out,'S.chat[k].push({f:"me",t:fmt(x)});render();nx()},g()*.7)}','S.chat[k].push({f:"me",t:fmt(x)});render();nx()},S.fixg||g()*.7)}','1:1 답장 텀');
+  out=sub(out,'gPush(g,{f:"me",t:fmt(a)},st);nx()},gap()*.7)}','gPush(g,{f:"me",t:fmt(a)},st);nx()},fix||gap()*.7)}','단체방 답장 텀');
+  out=sub(out,'else if(t==="dm"){','else if(t==="wait"||t==="dots"){set(t==="dots"?1:0);setTimeout(()=>{set(0);nx()},a*1000)}\n   else if(t==="dm"){','단체방 명령어');
+ }
+ const at=out.lastIndexOf('document.documentElement.dataset.theme=S.set.theme');
+ if(at<0)throw Error('명령어 처리 위치를 찾지 못했어요. 원본 파일 버전을 확인해 주세요.');
+ return out.slice(0,at)+CMD_JS+out.slice(at)}
 const _build=build;
 build=function(){if(!source)throw Error('먼저 원본 게임 index.html을 불러와 주세요.');saveEditor();ensureChars();applyStory();
+  for(const k in data.C)delete data.C[k].st;
  for(const k in data.RC)data.RC[k].n=data.C[k].n;
- let out=patchGame(_build());
+ let out=patchCmd(patchGame(_build()));
  const put=(n,v)=>{const x=findObject(out,n);out=out.slice(0,x.start)+jsStr(v)+out.slice(x.end)};
  if(!/const\s+CMM=/.test(out))out=sub(out,'const CMR=','const CMM={};\nconst CMR=','댓글 답글 데이터');
  put('CMR',data.CMR);put('CMM',data.CMM);put('RC',data.RC);put('STORY_SC',data.STORY_SC);
