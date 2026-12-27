@@ -114,7 +114,7 @@ const stateMarker='// GitHub Pages에서도 새로고침 후 게임 진행/대�
 const cpStart=out.indexOf('}else if(v==="cp"){');const cpEnd=out.indexOf('}else{',cpStart+10);if(cpStart<0||cpEnd<0)throw Error('프로필 화면 렌더링 위치를 찾지 못했어요. 원본 파일이 최신 버전인지 확인해 주세요.');let cp=out.slice(cpStart,cpEnd);if(cp.includes('c.private?'))return out;const mainOpen='<main>';const mainClose='</main></div>`;';if(!cp.includes(mainOpen)||!cp.includes(mainClose))throw Error('프로필 화면 구조가 예상과 달라요.');cp=cp.replace(mainOpen,'<main>${c.private?`<div class="emp rcl"><div class="ci">🔒</div><b>비공개 프로필입니다</b><p>사진과 동영상을 보려면 이 프로필을 팔로우하세요.</p></div>`:`');cp=cp.replace(mainClose,'`}</main></div>`;');out=out.slice(0,cpStart)+cp+out.slice(cpEnd);
  // 메이커 스크립트의 '나:' 대사 출력 중에는 캐릭터 입력 중 표시를 숨깁니다.
  out=out.replace('S.busy[k]=1;S.ts[k]=Date.now();S.chat[k].push({f:"me",t:fmt(x)});render();nx()','S.busy[k]=2;S.ts[k]=Date.now();S.chat[k].push({f:"me",t:fmt(x)});render();nx()');
- out=out.replace('if(me){S.ts[k]=Date.now();S.chat[k].push(msg);view()}else{S.act[k]=0;push(k,msg)}','if(me){S.busy[k]=2;S.ts[k]=Date.now();S.chat[k].push(msg);view()}else{S.busy[k]=1;S.act[k]=0;push(k,msg)}');
+ out=out.replace('if(me){S.ts[k]=Date.now();S.chat[k].push(msg);view()}else{S.act[k]=0;push(k,msg)}','if(me){S.busy[k]=2;S.ts[k]=Date.now();S.chat[k].push(msg);view()}else{S.busy[k]=1;view();S.act[k]=0;push(k,msg)}');
  return out}
 $('exportBtn').onclick=()=>{try{generated=build();$('output').value=generated;toast('index.html을 만들었어요!')}catch(e){toast(e.message)}};$('previewBtn').onclick=()=>{try{generated=build();$('output').value=generated;$('gamePreview').srcdoc=generated;toast('현재 편집 내용으로 미리보기를 열었어요!')}catch(e){toast(e.message)}};
 $('copyBtn').onclick=async()=>{if(!generated){try{generated=build();$('output').value=generated}catch(e){toast(e.message);return}}try{await navigator.clipboard.writeText(generated);toast('전체 HTML 코드를 복사했어요!')}catch(e){$('output').focus();$('output').select();document.execCommand('copy');toast('코드를 선택했어요. 복사해 주세요.')}};
@@ -203,12 +203,12 @@ const _toast=toast;toast=function(t,ms){const s=String(t);if(s.startsWith("💬 
   if(s.endsWith(": 답장을 기다리고 있어요")){const g=S.groups.find(x=>s==="💬 "+(x.name||x.mem.map(y=>C[y].n).join(", "))+": 답장을 기다리고 있어요");if(g){msgBubble(g.mem[0],"답장을 기다리고 있어요",g);return}}}
  _toast(t,ms)};
 function recAccept(k){if(!RC[k]||RC[k].no||!S.rf[k]||S.rf[k]===1)return;S.rf[k]=1;S.ts[k]=Date.now();S.act[k]=0;
- const raw=String(C[k].hi||"안녕"),hi=mkStrip(raw).split("|").map(x=>fmt(x));
+ const raw=String(C[k].hi||""),hi=mkStrip(raw).split("|").map(x=>fmt(x)).filter(Boolean);
  if(!S.chat[k].length&&!mkSkipHi(k)&&(mkHas(raw)||mkHasMe(raw))){S.busy[k]=1;const w=say(k,mkNormMe(raw));setTimeout(()=>{hr(k);S.busy[k]=0;render()},w)}
- else if(!S.chat[k].length&&!mkSkipHi(k)){hi.forEach(t=>S.chat[k].push({f:"them",t}));hr(k);S.un[k]=1}
+ else if(!S.chat[k].length&&!mkSkipHi(k)&&hi.length){hi.forEach(t=>S.chat[k].push({f:"them",t}));hr(k);S.un[k]=1}
  saveGameState();
  if(["feed","rp","dm","nm"].includes(S.view)){render();const c=document.querySelector(".rcs");if(c)c.scrollLeft=_rx}else updateDMIndicator();
- recPaint(k);msgBubble(k,hi.join(" "))}
+ recPaint(k);if(hi.length)msgBubble(k,hi.join(" "))}
 setTimeout(()=>Object.keys(RC).forEach(k=>{if(S.rf[k]>1)setTimeout(()=>recAccept(k),Math.max(0,S.rf[k]+10000-Date.now()))}),0);
 `;
 const REPLY_JS=`/*MK:reply*/
@@ -282,7 +282,7 @@ say=function(k,s){const base=Math.max(900,S.set.delay*350),view=()=>{if(S.view==
   if(sent||fix||(own&&at))at+=gp;sent=1;
   const del=c&&c.t==="u";
   later(at,()=>{const msg={f:me?"me":"them",t:fmt(x)};
-   if(me){S.ts[k]=Date.now();S.chat[k].push(msg);view()}else{S.act[k]=0;push(k,msg)}
+   if(me){S.busy[k]=2;S.ts[k]=Date.now();S.chat[k].push(msg);view()}else{S.busy[k]=1;view();S.act[k]=0;push(k,msg)}
    if(del)later(1000,()=>mkDel(k,msg))});
   if(del)at+=1000});
  return at+base};
@@ -295,7 +295,7 @@ say=function(k,s){const base=Math.max(900,S.set.delay*350),view=()=>{if(S.view==
    const t=say(k,mkNormMe(hi));setTimeout(()=>{hr(k);S.busy[k]=0;render();const e=pendEv(k,"in");if(e)runEv(k,e)},t)}}
 function mkHasMe(s){return /(^|\|)\s*(?:\^[\d.]+\^|~)?\s*나\s*[:：]/.test(String(s))}
 function mkNormMe(s){return String(s).replace(/(^|\|)\s*((?:\^[\d.]+\^|~)?)\s*나\s*[:：]\s*/g,"$1$2나:")}
-function mkSkipHi(k){const hasIntro=(EV[k]||[]).some(e=>(e.mode==="in"||e.mode==="auto")&&!e.cond&&!e.req);return hasIntro&&["","안녕","안녕|왔구나"].includes(String(C[k].hi||"").trim())}
+function mkSkipHi(k){const hasIntro=(EV[k]||[]).some(e=>e.mode==="in"||e.mode==="auto");const hi=String(C[k].hi??"").trim();return hasIntro&&(!hi||hi==="안녕"||hi==="안녕|왔구나")}
 /* 채팅방 길게 눌러 알림 끄기: 배지는 유지, 상단 버블만 숨김 */
 {const KEY=SAVE_KEY+":mute";let off={};try{off=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
  const css=document.createElement("style");document.head.appendChild(css);
