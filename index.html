@@ -139,7 +139,7 @@ function patchGeneratedRuntime(out){
   if(x.startsWith("나:")){me=1;x=x.slice(2).trim()}
   if(me){later(at,()=>{if(S.busy[k])S.busy[k]=2;S.ts[k]=Date.now();S.chat[k].push({f:"me",t:fmt(x)});view()});at+=gp;return}
   later(at,setBusy(1));later(at+gp,()=>{if(S.busy[k])S.busy[k]=2;const msg={f:"them",t:fmt(x)};S.act[k]=0;push(k,msg);view();if(c&&c.t==="u")later(1000,()=>mkDel(k,msg))});at+=gp+(c&&c.t==="u"?1000:0)
- });return at+base};`;
+ });return at};`;
  out=out.replace(/say=function\(k,s\)\{[\s\S]*?return at\+base\};/,sayCode);
  out=out.replace('const a=PRE[k]||[],n=a.length;if(!n)return C[k].hi||"안녕";','const a=PRE[k]||[],n=a.length;if(!n)return "";');
  out=out.replace('function pick(k){const n=C[k].daily.length,h=S.hist[k],pool=[...Array(n).keys()].filter(i=>!h.slice(-2).includes(i)),i=pool[Math.random()*pool.length|0];h.push(i);return i}','function pick(k){const n=C[k].daily.length,h=S.hist[k];if(!n)return 0;let i;if(h.length<n){i=h.length}else{const pool=[...Array(n).keys()].filter(x=>x!==h[h.length-1]);i=pool.length?pool[Math.random()*pool.length|0]:Math.random()*n|0}h.push(i);return i}');
@@ -309,22 +309,21 @@ function mkConv(lines,group,k){const cmd=(c,who)=>{
   const who=group&&t==="t"?a:k;
   return mkSplit(l[bi]).flatMap(p=>{const c=mkCmd(p);if(c)return cmd(c,who);const n=l.slice();n[bi]=p;return[n]})})}
 say=function(k,s){const base=Math.max(900,S.set.delay*350),view=()=>{if(S.view==="chat"&&S.cur===k)render()};let fix=0,at=0,sent=0;
- const later=(ms,f)=>setTimeout(f,ms),busy=v=>()=>{if(S.busy[k]){S.busy[k]=v;view()}};
+ const later=(ms,f)=>setTimeout(f,Math.max(0,ms));
  String(s).replace(MK_RE,"|$&|").split(/\|(?![^\[\]]*\])/).forEach(x=>{x=x.trim();if(!x)return;const c=mkCmd(x);
   if(c&&c.t==="gap"){fix=c.ms;return}
-  if(c&&c.t==="blink"){for(let n=0;n<c.n;n++){later(at,busy(1));later(at+1500,busy(2));later(at+2200,busy(1));at+=2200}return}
+  if(c&&c.t==="blink"){for(let n=0;n<c.n;n++){later(at,()=>{if(S.busy[k]){S.busy[k]=1;view()}});later(at+1500,()=>{if(S.busy[k]){S.busy[k]=2;view()}});later(at+2200,()=>{if(S.busy[k]){S.busy[k]=1;view()}});later(at+3700,()=>{if(S.busy[k]){S.busy[k]=2;view()}});at+=3700}sent=1;return}
   let me=0,gp=fix||base,own=0;
   if(c&&c.t==="u")x=c.x;
   else if(x[0]==="~")x=x.slice(1);
-  else{const m=x.match(/^\^(\d+(?:\.\d+)?)\^/);if(m){gp=m[1]*1000;own=1;x=x.slice(m[0].length)}}
+  else{const mt=x.match(/^\^(\d+(?:\.\d+)?)\^/);if(mt){gp=Number(mt[1])*1000;own=1;x=x.slice(mt[0].length)}}
   if(x.startsWith("나:")){me=1;x=x.slice(2).trim()}
   if(sent||fix||(own&&at))at+=gp;sent=1;
   const del=c&&c.t==="u";
-  later(at,()=>{const msg={f:me?"me":"them",t:fmt(x)};
-   if(me){S.busy[k]=2;S.ts[k]=Date.now();S.chat[k].push(msg);view()}else{S.busy[k]=1;view();S.act[k]=0;push(k,msg)}
-   if(del)later(1000,()=>mkDel(k,msg))});
-  if(del)at+=1000});
- return at+base};
+  if(me){later(at,()=>{if(S.busy[k])S.busy[k]=2;S.ts[k]=Date.now();const msg={f:"me",t:fmt(x)};S.chat[k].push(msg);view()})}
+  else{later(at,()=>{if(S.busy[k]){S.busy[k]=1;view()}});later(at+gp,()=>{if(S.busy[k])S.busy[k]=2;const msg={f:"them",t:fmt(x)};S.act[k]=0;push(k,msg);view();if(del)later(1000,()=>mkDel(k,msg))})}
+  if(del)at+=1000;
+ });return at};
 {const run=runEv;runEv=function(k,e){return run(k,{...e,lines:mkConv(e.lines,false,k)})};
  const play=gPlay;gPlay=function(g,lines,cb,o){return play(g,mkConv(lines,true),cb,o)};
   const open=openChat;openChat=function(k){const hi=C[k].hi||"",skip=mkSkipHi(k);
