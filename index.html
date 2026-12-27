@@ -21,7 +21,7 @@
 <div class="field"><label>첫 인사 (| 기호로 대사 구분, 내 대사는 나: 대사)</label><textarea id="greeting" placeholder="안녕|나: 누구세요?|기다렸어"></textarea></div>
 <details class="field"><summary>특별 등장 이벤트 대사 편집</summary><div class="muted">이사리·배추민·리안·사이단처럼 특정 조건으로 등장하는 캐릭터의 이벤트 대본이에요. 기존 이벤트 구조를 유지한 채 대사와 조건을 수정할 수 있어요.</div><textarea id="eventJson" rows="12" spellcheck="false"></textarea><div class="hint"><b>채팅 연출 명령어</b><br><code>["speed", 5000]</code> : 다음 답장까지 5초 기다리기<br><code>["blink"]</code> : 썼다 지우는 듯한 입력 연출<br><code>["dots", 3]</code> : 3초 동안 입력 중 표시<br><code>["speed", 0]</code> : 기본 답장 텀으로 되돌리기<br><code>["wait", 2]</code> : 2초 동안 기다리기</div></details><div class="field"><label>댓글 랜덤 답글 (한 줄에 하나, {n}은 내 이름)</label><textarea id="cmr"></textarea></div><div class="field"><label>@언급 전용 답글 (한 줄에 하나)</label><textarea id="cmm"></textarea></div><div class="btnrow"><button class="btn danger" id="deleteChar">이 캐릭터 삭제</button></div>
 </div></section>
-<section class="panel" data-tab="chars"><div class="sectionhead"><h2>일상 대화 스크립트</h2><button class="btn" id="addDaily">＋ 대화 추가</button></div><div class="muted">플레이어가 먼저 말을 걸 때 나오는 질문과 캐릭터 답변이에요. 답변의 각 말풍선은 | 로 구분해 주세요.</div><div id="dailyList"></div></section>
+<section class="panel" data-tab="chars"><div class="sectionhead"><h2>일상 대화 스크립트</h2><button class="btn" id="addDaily">＋ 대화 추가</button></div><div class="muted">한 줄에 한 말풍선, <code>나: 대사</code> 또는 <code>캐릭터키: 대사</code>로 써요. 빈 줄로 묶음을 나눠요.<br><b>나</b>로 시작하면 말 걸기(첫 줄이 질문), <b>캐릭터</b>로 시작하면 선톡이에요. <code>[답장 텀: 5초]</code>도 쓸 수 있어요.</div><div id="dailyList"></div></section>
 <section class="panel" data-tab="chars"><div class="sectionhead"><h2>선물 / 게시물 반응</h2><button class="btn" id="addReaction">＋ 반응 추가</button></div><div class="muted">카테고리별 반응 대사를 수정할 수 있어요. 반응 점수는 -1 / 1 / 2 / 3 등을 사용해요.</div><div id="reactionList"></div></section>
 <section class="panel" data-tab="chars"><div class="sectionhead"><h2>단체 채팅방 편집</h2><div class="btnrow"><button class="btn" id="applyGroups">변경 적용</button><button class="btn primary" id="addGroup">＋ 단체방 추가</button></div></div><div class="hint">원본 게임의 단체방 대본을 불러와 수정해요. 대본은 JSON 형식이며, 기존 대사는 자동으로 보존돼요. 메시지 형식: ["t", "캐릭터키", "대사"]는 캐릭터 말풍선, ["m", "대사"]는 내 말풍선이에요.</div><div id="groupList"></div></section>
 <section class="panel" data-tab="chars"><div class="sectionhead"><h2>친한 친구 스토리 · 단체방 반응</h2></div><div class="hint">친한 친구에 든 사람과 빠진 사람이 함께 있는 방에서 나와요. 형식: <code>캐릭터키: 대사</code> · <code>나: 대사</code> · <code>[답장 텀: 5초]</code>. 빈 줄로 나눠 여러 묶음을 적으면 그중 하나가 랜덤으로 나와요.</div><div class="grid2"><div class="field"><label>기본 대사: 친한 친구인 사람 (한 줄에 하나, 랜덤)</label><textarea id="stIn"></textarea></div><div class="field"><label>기본 대사: 친한 친구가 아닌 사람</label><textarea id="stOut"></textarea></div></div><div id="storyList"></div></section>
@@ -65,12 +65,37 @@ function addChar(){if(!source){toast('먼저 게임 index.html 파일을 불러�
 $('addChar').onclick=addChar;
 function val(id){return $(id).value}function set(id,v){$(id).value=v??''}
 function renderEditor(){const exists=selected&&data.C[selected];$('noChar').classList.toggle('hidden',!!exists);$('charForm').classList.toggle('hidden',!exists);$('charKey').textContent=exists?selected:'선택된 캐릭터 없음';$('dailyList').innerHTML='';$('reactionList').innerHTML='';if(!exists)return;const c=data.C[selected],sc=data.SC[selected]||{},daily=sc.daily??c.daily??[],reactions=sc.R??data.R[selected]??{},scores=sc.D??data.D[selected]??{};set('key',selected);$('key').disabled=!isNew;set('name',c.n);set('username',data.EN[selected]);set('emoji',c.e);set('color',/^#[0-9a-f]{6}$/i.test(c.g||'')?c.g:'#d8c9ef');set('greeting',sc.hi??c.hi??'');set('eventJson',JSON.stringify(data.EV[selected]||[],null,2));$('privateSwitch').classList.toggle('on',!!c.private);
-daily.forEach((row,i)=>addDailyCard(row,i));const cats=[...new Set([...Object.keys(reactions),...Object.keys(scores)])];cats.forEach(cat=>addReactionCard(cat,reactions[cat]||'',scores[cat]??0));}
+renderDaily(daily,sc.pre??data.PRE[selected]);const cats=[...new Set([...Object.keys(reactions),...Object.keys(scores)])];cats.forEach(cat=>addReactionCard(cat,reactions[cat]||'',scores[cat]??0));}
 function saveEditor(){if(!selected||!data.C[selected])return;const old=selected,newKey=val('key').trim().toLowerCase();if(!/^[a-z][a-z0-9_]*$/.test(newKey)){if(newKey!==old)toast('캐릭터 키는 영문 소문자로 시작하고 영문/숫자/_만 써 주세요.');return}if(newKey!==old&&data.C[newKey]){toast('이미 사용 중인 키예요.');return}const c=data.C[old];c.n=val('name').trim()||old;c.e=val('emoji').trim()||'🙂';c.g=val('color');delete c.st;c.hi=val('greeting');c.private=$('privateSwitch').classList.contains('on');data.EN[old]=val('username').trim()||old;const sc=data.SC[old]||(data.SC[old]={daily:[],pre:[],hid:{},R:{},D:{},hi:''});sc.hi=val('greeting');try{data.EV[old]=JSON.parse(val('eventJson')||'[]')}catch(e){toast('특별 등장 이벤트 JSON 형식을 확인해 주세요.');return}
-const rows=[...$('dailyList').querySelectorAll('.scriptrow')].map(el=>[el.querySelector('[data-q]').value,el.querySelector('[data-a]').value]).filter(x=>x[0].trim());sc.daily=rows;
+const dt=$('dailyText');data.dailyDraft=data.dailyDraft||{};if(dt&&dt.value!==dt.dataset.orig){try{const r=parseDailyBlocks(dt.value,[old,newKey,c.n]);sc.daily=c.daily=r.daily;sc.pre=data.PRE[old]=r.pre;delete data.dailyDraft[old];dt.dataset.orig=dt.value}catch(e){data.dailyDraft[old]=dt.value;toast(e.message)}}else delete data.dailyDraft[old];
 const R={},D={};$('reactionList').querySelectorAll('.scriptrow').forEach(el=>{const k=el.querySelector('[data-cat]').value.trim();if(k){R[k]=el.querySelector('[data-reply]').value;D[k]=Number(el.querySelector('[data-score]').value)||0}});data.R[old]=R;data.D[old]=D;sc.R=R;sc.D=D;
 if(newKey!==old){data.C[newKey]=data.C[old];data.D[newKey]=data.D[old];data.R[newKey]=data.R[old];data.EN[newKey]=data.EN[old];data.REL[newKey]=data.REL[old]||[];data.SC[newKey]=data.SC[old]||{daily:[],pre:[],hid:{},R:{},D:{},hi:''};data.HID[newKey]=data.HID[old]||{};data.PRE[newKey]=data.PRE[old]||[];for(const obj of [data.C,data.D,data.R,data.EN,data.REL,data.SC,data.HID,data.PRE,data.EV])delete obj[old];selected=newKey}renderChars();$('charKey').textContent=selected}
-function addDailyCard(row=['새 질문','답변|두 번째 말풍선'],idx){const el=document.createElement('div');el.className='scriptrow';el.innerHTML='<div class="field"><label>플레이어 질문</label><input data-q></div><div class="field"><label>캐릭터 답변 (| 로 말풍선 구분)</label><textarea data-a></textarea></div><div class="btnrow"><button class="btn danger">삭제</button></div>';el.querySelector('[data-q]').value=row[0]||'';el.querySelector('[data-a]').value=row[1]||'';el.querySelector('button').onclick=()=>el.remove();$('dailyList').appendChild(el)}$('addDaily').onclick=()=>{saveEditor();addDailyCard();};
+// 일상 대화: 단체방과 같은 "화자: 대사" 양식. 빈 줄 = 다음 묶음, 나 먼저 = 말 걸기, 캐릭터 먼저 = 선톡
+function dailyBlocks(k,daily,pre){
+  const line=x=>{x=String(x);const m=x.match(/^((?:\^[\d.]+\^|~)?)\s*나[:：]\s*(.*)$/);return m?'나: '+m[1]+m[2]:k+': '+x};
+  const str=t=>String(t||'').split('|').filter(Boolean).map(line);
+  const asked=(daily||[]).map(r=>['나: '+r[0],...(r[2]?r[2].map(l=>typeof l==='string'?l:l[0]==='them'?k+': '+l[1]:l[0]==='me'?'나: '+l[1]:JSON.stringify(l)):str(r[1]))].join('\n'));
+  return [...asked,...(pre||[]).map(t=>str(t).join('\n'))].join('\n\n')}
+function parseDailyBlocks(text,keys){
+  const daily=[],pre=[];
+  for(const block of text.split(/\r?\n\s*\r?\n/)){
+    const items=block.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>{
+      if(x[0]==='['){try{const j=JSON.parse(x);if(Array.isArray(j))return{raw:j}}catch(e){}return{cmd:x}}
+      const m=x.match(/^([^:：]+)[:：]\s*(.*)$/);if(!m)throw Error('"'+x+'" 줄은 "나: 대사" 또는 "'+keys[0]+': 대사"로 써 주세요.');
+      const who=m[1].trim();if(who!=='나'&&!keys.includes(who))throw Error('화자 "'+who+'"를 확인해 주세요. 나 또는 '+keys[0]+'만 쓸 수 있어요.');
+      return{me:who==='나',t:m[2]}});
+    if(!items.length)continue;
+    const i=items.findIndex(o=>'t' in o);if(i<0)throw Error('대사가 없는 묶음이 있어요.');
+    const asked=items[i].me,rest=asked?items.filter((o,n)=>n!==i):items;
+    const flat=()=>rest.map(o=>o.cmd??((o.me?o.t.replace(/^((?:\^[\d.]+\^|~)?)/,'$1나:'):o.t))).join('|');
+    if(!asked){if(rest.some(o=>o.raw))throw Error('선톡에는 ["..."] 형식 연출을 쓸 수 없어요. [답장 텀: 5초]처럼 써 주세요.');pre.push(flat())}
+    else if(rest.some(o=>o.raw))daily.push([items[i].t,'',rest.map(o=>o.raw||o.cmd||[o.me?'me':'them',o.t])]);
+    else daily.push([items[i].t,flat()])}
+  return{daily,pre}}
+function addDailyCard(){const t=$('dailyText');if(!t)return;t.value+=(t.value.trim()?'\n\n':'')+'나: 새 질문\n'+selected+': 답변';t.focus()}
+$('addDaily').onclick=()=>{addDailyCard();saveEditor()};
+function renderDaily(daily,pre){const box=$('dailyList');box.innerHTML='<div class="field"><textarea id="dailyText" rows="16" spellcheck="false"></textarea></div>';
+  const t=$('dailyText'),text=dailyBlocks(selected,daily,pre);t.dataset.orig=text;t.value=(data.dailyDraft||{})[selected]??text;t.onchange=()=>saveEditor()}
 function addReactionCard(cat,reply,score){const el=document.createElement('div');el.className='scriptrow';el.innerHTML='<div class="grid2"><div class="field"><label>카테고리 키</label><input data-cat placeholder="예: music"></div><div class="field"><label>호감도 점수</label><input data-score type="number" step="1"></div></div><div class="field"><label>반응 대사 (| 로 구분)</label><textarea data-reply></textarea></div><button class="btn danger">삭제</button>';el.querySelector('[data-cat]').value=cat;el.querySelector('[data-score]').value=score;el.querySelector('[data-reply]').value=typeof reply==='string'?reply:Array.isArray(reply)?reply.join('|'):'';el.querySelector('button').onclick=()=>el.remove();$('reactionList').appendChild(el)}
 $('addReaction').onclick=()=>{saveEditor();addReactionCard('new_category','새 반응|고마워',1)};
 $('privateSwitch').onclick=()=>$('privateSwitch').classList.toggle('on');$('deleteChar').onclick=()=>{if(!selected)return;if(!confirm('이 캐릭터를 삭제할까요?'))return;for(const obj of [data.C,data.D,data.R,data.EN,data.REL,data.SC,data.HID,data.PRE,data.EV])delete obj[selected];selected=Object.keys(data.C)[0]||null;renderAll()};
@@ -282,7 +307,7 @@ function patchCmd(out){
  if(at<0)throw Error('명령어 처리 위치를 찾지 못했어요. 원본 파일 버전을 확인해 주세요.');
  return out.slice(0,at)+CMD_JS+out.slice(at)}
 const _build=build;
-build=function(){if(!source)throw Error('먼저 원본 게임 index.html을 불러와 주세요.');saveEditor();ensureChars();applyStory();
+build=function(){if(!source)throw Error('먼저 원본 게임 index.html을 불러와 주세요.');saveEditor();for(const k in data.dailyDraft||{})if(data.C[k])throw Error(data.C[k].n+' 일상 대화 양식을 확인해 주세요.');ensureChars();applyStory();
   for(const k in data.C)delete data.C[k].st;
  for(const k in data.RC)data.RC[k].n=data.C[k].n;
  let out=patchCmd(patchGame(_build()));
@@ -510,4 +535,11 @@ document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;
   const k=e.key.toLowerCase();if(k==='z'){e.preventDefault();e.shiftKey?redo():undo()}else if(k==='y'){e.preventDefault();redo()}});
 cur=snap();paint();
 })();
+</script><style>.acc>.sectionhead h2{cursor:pointer}.acc>.sectionhead h2::before{content:"▾ "}.acc.closed>.sectionhead h2::before{content:"▸ "}.acc.closed>.sectionhead{margin-bottom:0}.acc.closed>:not(.sectionhead),.acc.closed>.sectionhead>:not(h2){display:none!important}</style>
+<script>
+document.querySelectorAll('.main>section.panel').forEach(sec=>{const head=sec.querySelector(':scope>.sectionhead'),h=head&&head.querySelector('h2');if(!h)return;
+ sec.classList.add('acc');if(sec.id!=='editor')sec.classList.add('closed');h.tabIndex=0;h.setAttribute('role','button');
+ const paint=()=>h.setAttribute('aria-expanded',!sec.classList.contains('closed'));paint();
+ head.addEventListener('click',e=>{if(e.target.closest('button,input,select'))return;sec.classList.toggle('closed');paint()});
+ h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();h.click()}})});
 </script></body></html>
