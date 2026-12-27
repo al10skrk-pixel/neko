@@ -292,6 +292,19 @@ say=function(k,s){const base=Math.max(900,S.set.delay*350),view=()=>{if(S.view==
 function mkHasMe(s){return /(^|\|)\s*(?:\^[\d.]+\^|~)?\s*나\s*[:：]/.test(String(s))}
 function mkNormMe(s){return String(s).replace(/(^|\|)\s*((?:\^[\d.]+\^|~)?)\s*나\s*[:：]\s*/g,"$1$2나:")}
 function mkSkipHi(k){return ["","안녕","안녕|왔구나"].includes(String(C[k].hi||"").trim())&&(EV[k]||[]).some(e=>(e.mode==="in"||e.mode==="auto")&&!e.cond&&!e.req)}
+/* 채팅방 길게 눌러 알림 끄기: 배지는 유지, 상단 버블만 숨김 */
+{const KEY=SAVE_KEY+":mute";let off={};try{off=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+ const css=document.createElement("style");document.head.appendChild(css);
+ const paint=()=>{css.textContent=".dm{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}"+Object.keys(off).map(id=>{const call=id.slice(0,2)==="g:"?"openGroup('"+id.slice(2)+"')":"openChat('"+id+"')";return '.dm[onclick="'+call+'"] .t>b::after{content:" 🔕"}'}).join("")};paint();
+ const bub=msgBubble;msgBubble=function(k,text,g){if(off[g?"g:"+g.id:k])return;return bub(k,text,g)};
+ let timer=0,x=0,y=0,held=false;const cancel=()=>clearTimeout(timer);
+ document.addEventListener("pointerdown",e=>{cancel();held=false;const row=e.target.closest&&e.target.closest(".dm[onclick]");if(!row||e.button)return;
+  const m=(row.getAttribute("onclick")||"").match(/^(openChat|openGroup)\('([^']+)'\)/);if(!m)return;x=e.clientX;y=e.clientY;
+  timer=setTimeout(()=>{held=true;const id=(m[1]==="openGroup"?"g:":"")+m[2];if(off[id])delete off[id];else off[id]=1;try{localStorage.setItem(KEY,JSON.stringify(off))}catch(_){}paint();toast(off[id]?"🔕 알림을 껐어요":"🔔 알림을 켰어요")},600)},true);
+ document.addEventListener("pointermove",e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>10)cancel()},true);
+ ["pointerup","pointercancel","scroll"].forEach(t=>document.addEventListener(t,cancel,true));
+ document.addEventListener("click",e=>{if(held){held=false;e.preventDefault();e.stopPropagation()}},true);
+ document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest(".dm"))e.preventDefault()},true)}
 /*MK:cmd-end*/
 `;
 function patchCmd(out){
