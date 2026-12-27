@@ -18,7 +18,7 @@
 <section class="panel" id="editor" data-tab="chars"><div class="sectionhead"><h2>캐릭터 정보</h2><span class="pill" id="charKey">선택된 캐릭터 없음</span></div><div id="noChar" class="empty">왼쪽에서 캐릭터를 선택하거나 새 캐릭터를 추가해 주세요.</div><div id="charForm" class="hidden">
 <div class="grid2"><div class="field"><label>캐릭터 키 (영문 소문자, 중복 불가)</label><input id="key" placeholder="예: mychar"></div><div class="field"><label>캐릭터 이름</label><input id="name" placeholder="이름"></div><div class="field"><label>프로필 아이디</label><input id="username" placeholder="예: my_character"></div><div class="field"><label>프로필 이모지</label><input id="emoji" maxlength="8" placeholder="🌷"></div><div class="field"><label>프로필 배경색</label><input id="color" type="color" value="#d8c9ef"></div></div>
 <div class="switchrow"><div><b>비공개 프로필</b><div class="muted">켜면 프로필에 게시물 대신 비공개 안내가 표시돼요.</div></div><button class="switch" id="privateSwitch" aria-label="비공개 프로필 전환"></button></div>
-<div class="field"><label>첫 인사 (| 기호로 대사 구분)</label><textarea id="greeting" placeholder="안녕|왔구나|기다렸어"></textarea></div>
+<div class="field"><label>첫 인사 (| 기호로 대사 구분, 내 대사는 나: 대사)</label><textarea id="greeting" placeholder="안녕|나: 누구세요?|기다렸어"></textarea></div>
 <details class="field"><summary>특별 등장 이벤트 대사 편집</summary><div class="muted">이사리·배추민·리안·사이단처럼 특정 조건으로 등장하는 캐릭터의 이벤트 대본이에요. 기존 이벤트 구조를 유지한 채 대사와 조건을 수정할 수 있어요.</div><textarea id="eventJson" rows="12" spellcheck="false"></textarea><div class="hint"><b>채팅 연출 명령어</b><br><code>["speed", 5000]</code> : 다음 답장까지 5초 기다리기<br><code>["blink"]</code> : 썼다 지우는 듯한 입력 연출<br><code>["dots", 3]</code> : 3초 동안 입력 중 표시<br><code>["speed", 0]</code> : 기본 답장 텀으로 되돌리기<br><code>["wait", 2]</code> : 2초 동안 기다리기</div></details><div class="field"><label>댓글 랜덤 답글 (한 줄에 하나, {n}은 내 이름)</label><textarea id="cmr"></textarea></div><div class="field"><label>@언급 전용 답글 (한 줄에 하나)</label><textarea id="cmm"></textarea></div><div class="btnrow"><button class="btn danger" id="deleteChar">이 캐릭터 삭제</button></div>
 </div></section>
 <section class="panel" data-tab="chars"><div class="sectionhead"><h2>일상 대화 스크립트</h2><button class="btn" id="addDaily">＋ 대화 추가</button></div><div class="muted">플레이어가 먼저 말을 걸 때 나오는 질문과 캐릭터 답변이에요. 답변의 각 말풍선은 | 로 구분해 주세요.</div><div id="dailyList"></div></section>
@@ -106,7 +106,7 @@ function ensureChars(){
   data.HID[k]=data.HID[k]||{u:data.EN[k],e:c.e,g:'linear-gradient(135deg,#d8c9ef,#f4dce9)',t:'새 게시물',cap:'',intro:''};
   data.IMG[k]=data.IMG[k]||defaultPic(k);
   const sc=data.SC[k]||(data.SC[k]={daily:[],pre:data.PRE[k],hid:{},R:data.R[k],D:data.D[k],hi:''});
-  if(!sc.hi)sc.hi=c.hi||'안녕|왔구나';if(!sc.daily||!sc.daily.length)sc.daily=c.daily&&c.daily.length?c.daily:DEF_DAILY;
+  const intro=data.EV[k].some(e=>(e.mode==='in'||e.mode==='auto')&&!e.cond&&!e.req);if(intro&&['안녕','안녕|왔구나'].includes(sc.hi||c.hi))sc.hi=c.hi='';else if(!sc.hi)sc.hi=c.hi||(intro?'':'안녕|왔구나');if(!sc.daily||!sc.daily.length)sc.daily=c.daily&&c.daily.length?c.daily:DEF_DAILY;
   sc.pre=sc.pre||[];sc.hid=sc.hid||{};sc.R=sc.R||data.R[k];sc.D=sc.D||data.D[k];
   data.CMR[k]=data.CMR[k]||['{n} 여기서 뭐 해?'];data.CMM[k]=data.CMM[k]||['{n}, 나 불렀어?'];
  }
@@ -175,8 +175,8 @@ const _toast=toast;toast=function(t,ms){const s=String(t);if(s.startsWith("💬 
  _toast(t,ms)};
 function recAccept(k){if(!RC[k]||RC[k].no||!S.rf[k]||S.rf[k]===1)return;S.rf[k]=1;S.ts[k]=Date.now();S.act[k]=0;
  const raw=String(C[k].hi||"안녕"),hi=mkStrip(raw).split("|").map(x=>fmt(x));
- if(!S.chat[k].length&&mkHas(raw)){S.busy[k]=1;const w=say(k,raw);setTimeout(()=>{hr(k);S.busy[k]=0;render()},w)}
- else if(!S.chat[k].length){hi.forEach(t=>S.chat[k].push({f:"them",t}));hr(k);S.un[k]=1}
+ if(!S.chat[k].length&&!mkSkipHi(k)&&(mkHas(raw)||mkHasMe(raw))){S.busy[k]=1;const w=say(k,mkNormMe(raw));setTimeout(()=>{hr(k);S.busy[k]=0;render()},w)}
+ else if(!S.chat[k].length&&!mkSkipHi(k)){hi.forEach(t=>S.chat[k].push({f:"them",t}));hr(k);S.un[k]=1}
  saveGameState();
  if(["feed","rp","dm","nm"].includes(S.view)){render();const c=document.querySelector(".rcs");if(c)c.scrollLeft=_rx}else updateDMIndicator();
  recPaint(k);msgBubble(k,hi.join(" "))}
@@ -259,10 +259,14 @@ say=function(k,s){const base=Math.max(900,S.set.delay*350),view=()=>{if(S.view==
  return at+base};
 {const run=runEv;runEv=function(k,e){return run(k,{...e,lines:mkConv(e.lines,false,k)})};
  const play=gPlay;gPlay=function(g,lines,cb,o){return play(g,mkConv(lines,true),cb,o)};
- const open=openChat;openChat=function(k){const hi=C[k].hi;
-  if(S.chat[k].length||!mkHas(hi)||S.busy[k])return open(k);
-  S.busy[k]=1;C[k].hi="";try{open(k)}finally{C[k].hi=hi}
-  const t=say(k,hi);setTimeout(()=>{hr(k);S.busy[k]=0;render();const e=pendEv(k,"in");if(e)runEv(k,e)},t)}}
+  const open=openChat;openChat=function(k){const hi=C[k].hi||"",skip=mkSkipHi(k);
+   if(S.chat[k].length||S.busy[k]||!(skip||mkHas(hi)||mkHasMe(hi)))return open(k);
+   if(skip){C[k].hi="";try{open(k)}finally{C[k].hi=hi}return}
+   S.busy[k]=1;C[k].hi="";try{open(k)}finally{C[k].hi=hi}
+   const t=say(k,mkNormMe(hi));setTimeout(()=>{hr(k);S.busy[k]=0;render();const e=pendEv(k,"in");if(e)runEv(k,e)},t)}}
+function mkHasMe(s){return /(^|\|)\s*(?:\^[\d.]+\^|~)?\s*나\s*[:：]/.test(String(s))}
+function mkNormMe(s){return String(s).replace(/(^|\|)\s*((?:\^[\d.]+\^|~)?)\s*나\s*[:：]\s*/g,"$1$2나:")}
+function mkSkipHi(k){return ["","안녕","안녕|왔구나"].includes(String(C[k].hi||"").trim())&&(EV[k]||[]).some(e=>(e.mode==="in"||e.mode==="auto")&&!e.cond&&!e.req)}
 /*MK:cmd-end*/
 `;
 function patchCmd(out){
