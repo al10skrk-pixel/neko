@@ -49,13 +49,17 @@ function readAssignedObjects(src,name,target){
 }
 function replaceAssignments(src,name,obj){
  const re=new RegExp('(^|\\n)(\\s*)'+name+'\\.([A-Za-z_$][\\w$]*)\\s*=\\s*','g');let out='',last=0,m;
- while((m=re.exec(src))){const key=m[3];if(!(key in obj))continue;let i=re.lastIndex,stack=[],q='',esc=false;for(;i<src.length;i++){const c=src[i];if(q){if(esc)esc=false;else if(c==='\\')esc=true;else if(c===q)q='';continue}if(c==='"'||c==="'"||c==='`'){q=c;continue}if(c==='{'||c==='['||c==='(')stack.push(c);else if(c==='}'||c===']'||c===')'){stack.pop();if(!stack.length){i++;break}}else if(c===';'&&!stack.length)break;}out+=src.slice(last,m.index)+m[1]+m[2]+name+'.'+key+'='+JSON.stringify(obj[key]);last=i;re.lastIndex=i;
+ while((m=re.exec(src))){const key=m[3];if(!(key in obj))continue;let i=re.lastIndex,stack=[],q='',esc=false;for(;i<src.length;i++){const c=src[i];if(q){if(esc)esc=false;else if(c==='\\')esc=true;else if(c===q)q='';continue}if(c==='"'||c==="'"||c==='`'){q=c;continue}if(c==='{'||c==='['||c==='(')stack.push(c);else if(c==='}'||c===']'||c===')'){stack.pop();if(!stack.length){i++;break}}else if(c===';'&&!stack.length)break;}out+=src.slice(last,m.index)+m[1]+m[2]+name+'.'+key+'='+JSON.stringify(obj[key]).replace(/</g,'\\u003c');last=i;re.lastIndex=i;
  }
  return out+src.slice(last);
 }
 function replaceObject(src,name,obj){const x=findObject(src,name);return src.slice(0,x.start)+JSON.stringify(obj,null,2)+src.slice(x.end)}
 function loadSource(text){generated='';$('output').value='';source=text;for(const n of ['C','D','R','EN','REL','SC','HID','PRE','IMG','RC','EV']){try{data[n]=findObject(source,n).value}catch(e){if(['RC','EV'].includes(n))data[n]={};else throw e}}
+ const declaredSepyungEV=data.EV.s;
  for(const n of ['C','D','R','EN','REL','HID','PRE','IMG','EV'])readAssignedObjects(source,n,data[n]);
+ // Older compiled makers could write the new event into const EV while leaving EV.s=[] later in the file.
+ // Only recover a populated declaration from a compiled maker export with the specific stale empty initializer.
+ if(source.includes('/*MK:keys*/')&&source.includes('/*MK:follow*/')&&Array.isArray(declaredSepyungEV)&&declaredSepyungEV.length&&Array.isArray(data.EV.s)&&!data.EV.s.length)data.EV.s=declaredSepyungEV;
  const gs=findObject(source,'GS');data.GS=Function('GT','GM','T','M','return ('+source.slice(gs.start,gs.end)+')')((k,x)=>x.split('|').map(t=>['t',k,t]),x=>x.split('|').map(t=>['m',t]),x=>x.split('|').map(t=>['them',t]),x=>x.split('|').map(t=>['me',t]));const gm=source.match(/const\s+GOK\s*=\s*(\[[^\]]*\])/);data.GOK=gm?Function('return ('+gm[1]+')')():Object.keys(data.GS);selected=Object.keys(data.C)[0]||null;isNew=false;renderAll();renderImports();renderGroups();$('fileStatus').innerHTML=' <b>불러오기 완료!</b><br>캐릭터 '+Object.keys(data.C).length+'명 · 단체방 '+Object.keys(data.GS).length+'개 · 추천 프로필 '+Object.keys(data.RC).length+'개 · 특별 등장 캐릭터 '+['i','b','q','e'].filter(k=>data.C[k]).length+'명';toast('게임 파일을 불러왔어요!')}
 $('baseFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const previous=source;try{loadSource(await f.text())}catch(err){if(previous)try{loadSource(previous)}catch(_){}toast(err.message);$('fileStatus').textContent='파일을 읽지 못했어요: '+err.message}finally{e.target.value=''}});
 function renderAll(){renderChars();renderEditor();renderImports();renderGroups()}
@@ -680,10 +684,17 @@ loadSource=function(text){
  articleLoad(text);
  if(!has&&!data.C.s)data.MK_ARTICLES={};
 };
+function patchArticleFont(out){
+ const css="/*MK:article-font-v1*/\n.mk-art-card{font-family:\"Apple SD Gothic Neo\",\"Noto Sans KR\",system-ui,-apple-system,BlinkMacSystemFont,\"Malgun Gothic\",sans-serif;-webkit-text-size-adjust:100%;font-weight:400}\n.mk-art-card strong{font-weight:700;line-height:1.3;letter-spacing:-.015em;word-break:keep-all}\n.mk-art-card .mk-art-kicker{font-weight:700;letter-spacing:.035em}\n.mk-art-card .mk-art-sub{font-weight:400;line-height:1.4;letter-spacing:0;word-break:keep-all}\n.mk-art-card .mk-art-footer{font-weight:600;letter-spacing:.055em}\n/*MK:article-font-end*/\n";
+ if(out.includes('/*MK:article-font-v1*/'))return out.replace(/\/\*MK:article-font-v1\*\/[\s\S]*?\/\*MK:article-font-end\*\/\n?/,()=>css);
+ const end='/*MK:article-events-style-end*/';
+ if(!out.includes(end))throw Error('기사 카드 폰트 적용 위치를 찾지 못했어요.');
+ return out.replace(end,()=>css+end)
+}
 function patchOnThePatch(out){
  const articles=articleDataForExport();
  if(out.includes('/*MK:article-events-v2*/')){
-  const x=findObject(out,'MK_ARTICLES');return out.slice(0,x.start)+jsStr(articles)+out.slice(x.end)
+  const x=findObject(out,'MK_ARTICLES');return patchArticleFont(out.slice(0,x.start)+jsStr(articles)+out.slice(x.end))
  }
  const rep=(a,b)=>{if(!out.includes(a))throw Error('기사 이벤트 적용 위치를 찾지 못했어요: '+a.slice(0,45));out=out.replace(a,()=>b)};
  if(out.includes('/*MK:onthepatch-v1*/')){
@@ -701,7 +712,7 @@ function patchOnThePatch(out){
  const at=out.lastIndexOf('document.documentElement.dataset.theme=S.set.theme');
  if(at<0)throw Error('기사 이벤트 시작 위치를 찾지 못했어요.');
  const init="{const arReset=resetGame;resetGame=function(){mkArticleActive.clear();S.mkArticleSheet=null;return arReset()};const arBlock=doBlock;doBlock=function(k){for(const [id,a] of Object.entries(MK_ARTICLES))if(a.k===k)mkArticleActive.delete(id);return arBlock(k)}}\nsetInterval(mkArticleResume,1000);\n";
- return out.slice(0,at)+init+out.slice(at)
+ return patchArticleFont(out.slice(0,at)+init+out.slice(at))
 }
 
 function validateGameHTML(out){
@@ -709,6 +720,12 @@ function validateGameHTML(out){
  if(!scripts.length)throw Error('게임 JavaScript가 없어요.');
  for(const x of scripts){if(/\bsrc\s*=/.test(x[0].split('>')[0]))continue;new Function(x[1])}
  return out;
+}
+function syncEventAssignments(out,events){
+ const effective={...findObject(out,'EV').value};readAssignedObjects(out,'EV',effective);
+ const changed={};for(const [k,v] of Object.entries(events))if(!sameData(effective[k],v))changed[k]=v;
+ if(!Object.keys(changed).length)return out;
+ return replaceAssignments(out,'EV',changed)
 }
 const buildLegacy=build;
 build=function(){
@@ -718,6 +735,7 @@ build=function(){
  let out=source;
  const put=(n,v)=>{const x=findObject(out,n);if(sameData(x.value,v))return;out=out.slice(0,x.start)+JSON.stringify(v,null,2).replace(/</g,'\\u003c')+out.slice(x.end)};
  for(const n of ['C','D','R','EN','REL','SC','HID','PRE','IMG','EV','GS','CMR','CMM','RC','STORY_SC','MK_ST','MK_PO','MK_UI'])put(n,data[n]);
+ out=syncEventAssignments(out,data.EV);
  const st=copyData(findObject(source,'STORY_GRP').value),d=st.default;
  if([].concat(d.in).join('\n')!==data.stIn)d.in=lines(data.stIn);
  if([].concat(d.out).join('\n')!==data.stOut)d.out=lines(data.stOut);
@@ -903,6 +921,11 @@ const oldRender=renderAll;renderAll=function(){oldRender();if(!panel.classList.c
 .article-preview-kicker{font-size:13px;font-weight:800;letter-spacing:.07em}
 .article-preview-sub{font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .article-preview small{border-top:1px solid #ffffff55;padding-top:5%;font-weight:700;font-size:11px;letter-spacing:.08em}
+.article-preview{font-family:"Apple SD Gothic Neo","Noto Sans KR",system-ui,-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif;-webkit-text-size-adjust:100%;font-weight:400}
+.article-preview strong{font-weight:700;line-height:1.3;letter-spacing:-.015em;word-break:keep-all}
+.article-preview-kicker{font-weight:700;letter-spacing:.035em}
+.article-preview-sub{font-weight:400;line-height:1.4;letter-spacing:0;word-break:keep-all}
+.article-preview small{font-weight:600;letter-spacing:.055em}
 </style>
 <script>
 (function(){
