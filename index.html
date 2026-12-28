@@ -599,6 +599,21 @@ function postEditor(p,isNew){const id=p.id,v=isNew?p:postNow(p);
  const type=el('select',{},el('option',{value:'0',textContent:'게시물 (홈 피드)'}),el('option',{value:'1',textContent:'릴스'}));type.value=v.r?'1':'0';type.onchange=()=>{set('r',+type.value);if(!isNew&&!v.mimg&&!postNow(p).mimg)toast('원본 사진은 종류를 바꾸면 안 보일 수 있어요. 사진을 다시 넣어 주세요.')};
  const who=input('u');who.setAttribute('list','userIds');
  const box=el('div',{},el('div',{className:'grid2'},field('계정 아이디',who),field('제목',input('t')),field('카테고리',catPicker(v.c,false,c=>set('c',c)).wrap),field('종류',type)),field('설명 · 해시태그',input('cap','textarea')));
+ const currentPath=String(v.mimg||'');
+ const pathInput=el('input',{className:'post-path',type:'text',placeholder:'예) 35.jpg 또는 images/reels/35.jpg',autocapitalize:'off',spellcheck:false});
+ if(currentPath.startsWith('images/')){try{pathInput.value=decodeURIComponent(currentPath)}catch{pathInput.value=currentPath}}
+ const pathNote=el('div',{className:'hint',textContent:'파일명만 입력해도 돼요. 게임 HTML 옆 images 폴더에 사진을 따로 올려 주세요.'});
+ const applyPath=()=>{
+  const raw=pathInput.value.trim().replace(/^\.\//,'').replace(/^images\//,'');
+  const parts=raw.split('/');
+  if(!/\.(?:jpe?g|png|gif|webp|avif|bmp|svg)$/i.test(raw)||parts.some(x=>!x||x==='.'||x==='..')||/[\\?#:\x00-\x1f]/.test(raw)){
+   pathNote.textContent='사진 파일명과 확장자를 확인해 주세요. 기존 사진은 유지돼요.';return
+  }
+  const src='images/'+parts.map(x=>encodeURIComponent(x).replace(/[()']/g,c=>'%'+c.charCodeAt(0).toString(16))).join('/');
+  set('mimg',src);openPost=id;renderPosts();draftMarkDirty();toast('이미지 경로를 적용했어요.')
+ };
+ pathInput.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();applyPath()}};
+ box.append(field('images 폴더에서 사진 연결',pathInput),pathNote,button('경로 적용','post-path-apply',applyPath));
  if(v.mimg)box.append(thumb(v.mimg));
  const btns=el('div',{className:'btnrow'},button('사진 넣기/바꾸기','',()=>pickPicture(src=>{set('mimg',src);renderPosts()})));
  if(isNew)btns.append(button('삭제','danger',()=>{data.MK_PO.add=data.MK_PO.add.filter(x=>x!==p);renderPosts()}));
